@@ -1,0 +1,211 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+
+local player = Players.LocalPlayer
+local character = player.Character
+local humanoid = character:WaitForChild("Humanoid")
+local rootPart = character:WaitForChild("HumanoidRootPart")
+
+local protectionActive = false
+local heartBeatConnection
+local shieldPart = nil
+local screenGui = nil
+local statusLabel = nil
+
+-- Configuración
+local BASE_POSITION = Vector3.new(0, 50, 0) -- Cambia estas coordenadas por tu base
+local SHIELD_COLOR = Color3.fromRGB(255, 50, 150) -- Rosa brainrot
+local WALK_SPEED_MULTIPLIER = 1.8
+
+-- Crear interfaz de estado
+local function createStatusUI()
+    if screenGui then screenGui:Destroy() end
+    
+    screenGui = Instance.new("ScreenGui")
+    screenGui.Name = "BrainrotProtectionUI"
+    screenGui.Parent = CoreGui
+    screenGui.ResetOnSpawn = false
+    
+    statusLabel = Instance.new("TextLabel")
+    statusLabel.Name = "StatusLabel"
+    statusLabel.Size = UDim2.new(0, 200, 0, 40)
+    statusLabel.Position = UDim2.new(0.8, 0, 0.1, 0)
+    statusLabel.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    statusLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    statusLabel.Text = "PROTECCIÓN: OFF"
+    statusLabel.Font = Enum.Font.SourceSansBold
+    statusLabel.TextSize = 16
+    statusLabel.TextStrokeTransparency = 0
+    statusLabel.Parent = screenGui
+    
+    local teleportButton = Instance.new("TextButton")
+    teleportButton.Name = "TeleportButton"
+    teleportButton.Size = UDim2.new(0, 150, 0, 40)
+    teleportButton.Position = UDim2.new(0.8, 0, 0.15, 0)
+    teleportButton.BackgroundColor3 = Color3.fromRGB(80, 80, 255)
+    teleportButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    teleportButton.Text = "LLEVAR A BASE"
+    teleportButton.Font = Enum.Font.SourceSansBold
+    teleportButton.TextSize = 14
+    teleportButton.Parent = screenGui
+    
+    teleportButton.MouseButton1Click:Connect(function()
+        transportToBase()
+    end)
+end
+
+-- Crear cubo de protección brainrot
+local function createBrainrotShield()
+    if shieldPart then shieldPart:Destroy() end
+    
+    shieldPart = Instance.new("Part")
+    shieldPart.Name = "BrainrotShield"
+    shieldPart.Size = Vector3.new(6, 8, 6)
+    shieldPart.Transparency = 0.3
+    shieldPart.Color = SHIELD_COLOR
+    shieldPart.Material = EnumMaterial.Neon
+    shieldPart.CanCollide = false
+    shieldPart.Anchored = false
+    shieldPart.Parent = character
+    
+    -- Efecto de partículas brainrot
+    local particleEmitter = Instance.new("ParticleEmitter")
+    particleEmitter.Color = ColorSequence.new(SHIELD_COLOR)
+    particleEmitter.Size = NumberSequence.new(0.5)
+    particleEmitter.Transparency = NumberSequence.new(0.7)
+    particleEmitter.Lifetime = NumberRange.new(1)
+    particleEmitter.Rate = 50
+    particleEmitter.Parent = shieldPart
+    
+    local weld = Instance.new("Weld")
+    weld.Part0 = rootPart
+    weld.Part1 = shieldPart
+    weld.C0 = CFrame.new(0, 0, 0)
+    weld.Parent = shieldPart
+end
+
+-- Activar protección brainrot
+local function activateBrainrotProtection()
+    if protectionActive then return end
+    protectionActive = true
+    
+    createBrainrotShield()
+    
+    -- Aumentar habilidades
+    humanoid.WalkSpeed = humanoid.WalkSpeed * WALK_SPEED_MULTIPLIER
+    humanoid.JumpPower = 100
+    statusLabel.Text = "PROTECCIÓN: ON"
+    statusLabel.BackgroundColor3 = SHIELD_COLOR
+    
+    -- Sistema de evasión mejorado
+    heartBeatConnection = RunService.Heartbeat:Connect(function()
+        if not character or not rootPart or humanoid.Health <= 0 then 
+            deactivateProtection()
+            return
+        end
+        
+        -- Movimiento de flotación brainrot
+        local time = tick()
+        local floatOffset = Vector3.new(
+            math.sin(time * 5) * 0.3,
+            math.cos(time * 3) * 0.4 + 0.5,
+            math.cos(time * 5) * 0.3
+        )
+        
+        rootPart.CFrame = rootPart.CFrame + floatOffset
+    end)
+end
+
+-- Desactivar protección
+local function deactivateProtection()
+    if not protectionActive then return end
+    protectionActive = false
+    
+    if heartBeatConnection then
+        heartBeatConnection:Disconnect()
+    end
+    
+    if shieldPart then
+        shieldPart:Destroy()
+        shieldPart = nil
+    end
+    
+    -- Restaurar valores normales
+    humanoid.WalkSpeed = 16
+    humanoid.JumpPower = 50
+    statusLabel.Text = "PROTECCIÓN: OFF"
+    statusLabel.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+end
+
+-- Transportar a base con estilo brainrot
+local function transportToBase()
+    if not protectionActive then
+        activateBrainrotProtection()
+        wait(0.5)
+    end
+    
+    statusLabel.Text = "TRANSPORTANDO..."
+    statusLabel.BackgroundColor3 = Color3.fromRGB(255, 200, 0)
+    
+    local startPos = rootPart.Position
+    local endPos = BASE_POSITION
+    local direction = (endPos - startPos).Unit
+    local distance = (endPos - startPos).Magnitude
+    local steps = math.floor(distance / 5)
+    
+    -- Movimiento tipo teletransporte visual
+    for i = 1, steps do
+        if not character or humanoid.Health <= 0 then break end
+        
+        local progress = i / steps
+        local newPos = startPos + (direction * distance * progress)
+        
+        -- Raycast para encontrar el suelo
+        local raycastParams = RaycastParams.new()
+        raycastParams.FilterType = Enum.RaycastFilterType.Blacklist
+        raycastParams.FilterDescendantsInstances = {character}
+        
+        local raycastResult = workspace:Raycast(newPos + Vector3.new(0, 50, 0), Vector3.new(0, -100, 0), raycastParams)
+        
+        if raycastResult then
+            rootPart.CFrame = CFrame.new(raycastResult.Position + Vector3.new(0, 3, 0))
+        end
+        
+        wait(0.03) -- Velocidad de transporte
+    end
+    
+    statusLabel.Text = "PROTECCIÓN: ON"
+    statusLabel.BackgroundColor3 = SHIELD_COLOR
+end
+
+-- Detectar cuando agarra brainrot (simulado con tecla)
+UserInputService.InputBegan:Connect(function(input)
+    if input.KeyCode == Enum.KeyCode.E then
+        if protectionActive then
+            deactivateProtection()
+        else
+            activateBrainrotProtection()
+        end
+    end
+end)
+
+-- Inicializar
+createStatusUI()
+
+-- Auto-reset al morir
+humanoid.Died:Connect(function()
+    deactivateProtection()
+end)
+
+player.CharacterAdded:Connect(function(newChar)
+    character = newChar
+    humanoid = character:WaitForChild("Humanoid")
+    rootPart = character:WaitForChild("HumanoidRootPart")
+    deactivateProtection()
+end)
+
+print("Brainrot Protection System Loaded")
+print("Press E to toggle protection")
+print("Use the button to transport to base")
