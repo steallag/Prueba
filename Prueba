@@ -1,0 +1,124 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+
+local player = Players.LocalPlayer
+local character = player.Character
+local humanoid = character:WaitForChild("Humanoid")
+local rootPart = character:WaitForChild("HumanoidRootPart")
+
+local protectionActive = false
+local heartBeatConnection
+local shieldPart = nil
+local screenGui = nil
+local toggleButton = nil
+
+-- Crear interfaz móvil
+local function createMobileUI()
+    if screenGui then screenGui:Destroy() end
+    
+    screenGui = Instance.new("ScreenGui")
+    screenGui.Name = "AntiHitMobileUI"
+    screenGui.Parent = CoreGui
+    screenGui.ResetOnSpawn = false
+    
+    toggleButton = Instance.new("TextButton")
+    toggleButton.Name = "ToggleButton"
+    toggleButton.Size = UDim2.new(0, 100, 0, 50)
+    toggleButton.Position = UDim2.new(0.85, 0, 0.8, 0)
+    toggleButton.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+    toggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    toggleButton.Text = "OFF"
+    toggleButton.Font = Enum.Font.SourceSansBold
+    toggleButton.TextSize = 18
+    toggleButton.Parent = screenGui
+    
+    toggleButton.MouseButton1Click:Connect(function()
+        if protectionActive then
+            stopProtection()
+        else
+            startProtection()
+        end
+    end)
+end
+
+local function createShield()
+    if shieldPart then shieldPart:Destroy() end
+    
+    shieldPart = Instance.new("Part")
+    shieldPart.Name = "AntiHitShield"
+    shieldPart.Size = Vector3.new(4, 6, 4)
+    shieldPart.Transparency = 0.7
+    shieldPart.Color = Color3.fromRGB(0, 170, 255)
+    shieldPart.Material = EnumMaterial.Neon
+    shieldPart.CanCollide = false
+    shieldPart.Anchored = false
+    shieldPart.Parent = character
+    
+    local weld = Instance.new("Weld")
+    weld.Part0 = rootPart
+    weld.Part1 = shieldPart
+    weld.C0 = CFrame.new(0, 0, 0)
+    weld.Parent = shieldPart
+end
+
+local function startProtection()
+    if protectionActive then return end
+    protectionActive = true
+    
+    createShield()
+    
+    humanoid.HipHeight = 5
+    humanoid.JumpPower = 100
+    toggleButton.Text = "ON"
+    toggleButton.BackgroundColor3 = Color3.fromRGB(50, 255, 50)
+    
+    heartBeatConnection = RunService.Heartbeat:Connect(function()
+        if not character or not rootPart or humanoid.Health <= 0 then return end
+        
+        local time = tick()
+        local offset = Vector3.new(
+            math.sin(time * 12) * 1.5,
+            math.cos(time * 10) * 1.2,
+            math.cos(time * 12) * 1.5
+        ) * 0.8
+        
+        rootPart.CFrame = rootPart.CFrame + offset
+    end)
+end
+
+local function stopProtection()
+    if not protectionActive then return end
+    protectionActive = false
+    
+    if heartBeatConnection then
+        heartBeatConnection:Disconnect()
+    end
+    
+    if shieldPart then
+        shieldPart:Destroy()
+        shieldPart = nil
+    end
+    
+    humanoid.HipHeight = 2
+    humanoid.JumpPower = 50
+    toggleButton.Text = "OFF"
+    toggleButton.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+end
+
+-- Inicializar
+createMobileUI()
+
+humanoid.Died:Connect(function()
+    stopProtection()
+end)
+
+player.CharacterAdded:Connect(function(newChar)
+    character = newChar
+    humanoid = character:WaitForChild("Humanoid")
+    rootPart = character:WaitForChild("HumanoidRootPart")
+    stopProtection()
+end)
+
+print("Anti-Hit Mobile Loaded: Use the button on screen")
